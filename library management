@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Library Management Chatbot</title>
+    <style>
+        /* CSS: Styling the Website */
+        :root {
+            --primary-color: #2c3e50;
+            --accent-color: #3498db;
+            --bg-color: #f4f7f6;
+            --chat-bg: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .container {
+            display: flex;
+            width: 900px;
+            height: 600px;
+            background-color: var(--chat-bg);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            border-radius: 15px;
+            overflow: hidden;
+        }
+
+        /* Sidebar for Library Stats */
+        .sidebar {
+            width: 250px;
+            background-color: var(--primary-color);
+            color: white;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar h2 {
+            margin-top: 0;
+            font-size: 1.2rem;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            padding-bottom: 10px;
+        }
+
+        .stats-box {
+            margin-top: 20px;
+            background: rgba(255,255,255,0.1);
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .stats-box p {
+            margin: 5px 0;
+            font-size: 0.9rem;
+        }
+
+        /* Chat Area */
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            padding: 15px 20px;
+            background-color: var(--primary-color);
+            color: white;
+            display: flex;
+            align-items: center;
+        }
+
+        .header h3 {
+            margin: 0;
+            font-size: 1.1rem;
+        }
+
+        .messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background-color: #f9f9f9;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .message {
+            max-width: 70%;
+            padding: 10px 15px;
+            border-radius: 15px;
+            font-size: 0.95rem;
+            line-height: 1.4;
+        }
+
+        .bot-message {
+            background-color: #e9ecef;
+            color: #333;
+            align-self: flex-start;
+            border-bottom-left-radius: 2px;
+        }
+
+        .user-message {
+            background-color: var(--accent-color);
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 2px;
+        }
+
+        /* Input Area */
+        .input-area {
+            padding: 15px;
+            border-top: 1px solid #ddd;
+            display: flex;
+            gap: 10px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 25px;
+            outline: none;
+            transition: border 0.3s;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--accent-color);
+        }
+
+        button {
+            padding: 10px 20px;
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background-color: #2980b9;
+        }
+
+        /* Scrollbar styling */
+        .messages::-webkit-scrollbar {
+            width: 6px;
+        }
+        .messages::-webkit-scrollbar-thumb {
+            background-color: #ccc;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Sidebar: Library Management Stats -->
+    <div class="sidebar">
+        <h2>📚 Library Manager</h2>
+        <div class="stats-box">
+            <p><strong>Total Books:</strong> <span id="book-count">0</span></p>
+            <p><strong>Available:</strong> <span id="available-count">0</span></p>
+            <p><strong>Borrowed:</strong> <span id="borrowed-count">0</span></p>
+        </div>
+        <div style="margin-top: auto; font-size: 0.8rem; opacity: 0.7;">
+            <p>Try commands:</p>
+            <ul>
+                <li>"Add a book"</li>
+                <li>"Search for..."</li>
+                <li>"List all books"</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Main Chat Interface -->
+    <div class="chat-area">
+        <div class="header">
+            <h3>Librarian Bot</h3>
+        </div>
+        
+        <div class="messages" id="message-container">
+            <div class="message bot-message">
+                Hello! I am your Library Assistant. I can help you add books, search for titles, or list the collection. How can I help?
+            </div>
+        </div>
+
+        <div class="input-area">
+            <input type="text" id="user-input" placeholder="Type a command here..." onkeypress="handleKeyPress(event)">
+            <button onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- JAVASCRIPT LOGIC ---
+
+    // 1. The Library Database (Array of Objects)
+    let library = [
+        { title: "The Great Gatsby", author: "F. Scott Fitzgerald", status: "Available" },
+        { title: "1984", author: "George Orwell", status: "Borrowed" },
+        { title: "To Kill a Mockingbird", author: "Harper Lee", status: "Available" }
+    ];
+
+    // 2. Update the Sidebar Stats
+    function updateStats() {
+        document.getElementById('book-count').innerText = library.length;
+        document.getElementById('available-count').innerText = library.filter(b => b.status === "Available").length;
+        document.getElementById('borrowed-count').innerText = library.filter(b => b.status === "Borrowed").length;
+    }
+
+    // 3. Handle Sending Messages
+    function sendMessage() {
+        const inputField = document.getElementById('user-input');
+        const message = inputField.value.trim();
+        
+        if (message === "") return;
+
+        // Add User Message to Chat
+        addMessage(message, 'user-message');
+        inputField.value = '';
+
+        // Process Logic (Simulate "Thinking" delay)
+        setTimeout(() => {
+            const response = processLibraryCommand(message.toLowerCase());
+            addMessage(response, 'bot-message');
+        }, 600);
+    }
+
+    // 4. Add Message to HTML
+    function addMessage(text, className) {
+        const container = document.getElementById('message-container');
+        const div = document.createElement('div');
+        div.className = `message ${className}`;
+        div.innerText = text;
+        container.appendChild(div);
+        container.scrollTop = container.scrollHeight; // Auto scroll to bottom
+    }
+
+    // 5. Handle "Enter" key
+    function handleKeyPress(event) {
+        if (event.key === "Enter") {
+            sendMessage();
+        }
+    }
+
+    // 6. The Brain: Process Library Commands
+    function processLibraryCommand(input) {
+        
+        // --- ADD BOOK LOGIC ---
+        if (input.includes("add") && input.includes("book")) {
+            // Simple parsing: "Add a book [Title] by [Author]"
+            const parts = input.split("by");
+            if (parts.length < 2) return "I need the author's name. Please say: 'Add a book [Title] by [Author]'";
+            
+            const title = parts[0].replace("add a book", "").trim();
+            const author = parts[1].trim();
+
+            library.push({ title: title, author: author, status: "Available" });
+            updateStats();
+            return `Book added: "${title}" by ${author}.`;
+        }
+
+        // --- SEARCH LOGIC ---
+        if (input.includes("search") || input.includes("find")) {
+            const searchTerm = input.replace("search", "").replace("find", "").trim();
+            const foundBooks = library.filter(book => 
+                book.title.toLowerCase().includes(searchTerm) || 
+                book.author.toLowerCase().includes(searchTerm)
+            );
+
+            if (foundBooks.length === 0) return "No books found matching that criteria.";
+            
+            let result = `Found ${foundBooks.length} book(s):\n`;
+            foundBooks.forEach(book => {
+                result += `- "${book.title}" by ${book.author} (${book.status})\n`;
+            });
+            return result;
+        }
+
+        // --- LIST ALL LOGIC ---
+        if (input.includes("list") || input.includes("show all")) {
+            if (library.length === 0) return "The library is empty.";
+            
+            let result = "Current Collection:\n";
+            library.forEach((book, index) => {
+                result += `${index + 1}. "${book.title}" by ${book.author} - ${book.status}\n`;
+            });
+            return result;
+        }
+
+        // --- BORROW LOGIC ---
+        if (input.includes("borrow")) {
+            const bookTitle = input.replace("borrow", "").trim();
+            const book = library.find(b => b.title.toLowerCase() === bookTitle.toLowerCase());
+            
+            if (!book) return "I couldn't find that book.";
+            if (book.status === "Borrowed") return `Sorry, "${book.title}" is already borrowed.`;
+            
+            book.status = "Borrowed";
+            updateStats();
+            return `You have successfully borrowed "${book.title}".`;
+        }
+
+        // --- DEFAULT RESPONSES ---
+        if (input.includes("hello") || input.includes("hi")) return "Hello! Welcome to the library.";
+        if (input.includes("help")) return "I can help you: Add a book, Search for a book, List all books, or Borrow a book.";
+        
+        return "I'm not sure how to do that. Try saying 'List all books' or 'Add a book The Hobbit by Tolkien'.";
+    }
+
+    // Initialize stats on load
+    updateStats();
+
+</script>
+
+</body>
+</html>
